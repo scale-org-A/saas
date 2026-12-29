@@ -1,0 +1,110 @@
+.env
+.env.*
+.everos.env
+!.env.example
+!.env.test.example
+!.env.real-pre.example
+
+.idea/
+.vscode/
+backend/.classpath
+backend/.factorypath
+backend/.project
+backend/.settings/
+backend/target/
+backend/*.log
+backend/temp-*.log
+backend/lib/doudian-sdk-java-1.1.0-*.jar
+.tmp.compose*.yml
+
+# Local agent/tooling and run artifacts
+/.opencode/
+/.hermes/
+/.worktrees/
+/tmp/
+/args.json
+/env.json
+/health.json
+/preflight.log
+/realpre-p0.log
+/start-real-pre.log
+/snap*.txt
+
+
+out/
+backend/tmp/
+runtime/*
+!runtime/qa/
+runtime/qa/*
+!runtime/qa/*.cjs
+!runtime/qa/baiying-visible-copy-snippet.js
+!runtime/qa/baiying-talent.manual-import.example.json
+!runtime/qa/business-crud-cases.json
+!runtime/qa/mock-scenario-matrix.json
+!runtime/qa/role-page-cases.json
+runtime/qa/out/
+runtime/qa/screenshots/
+runtime/qa/*.log
+runtime/qa/*.err.log
+runtime/qa/*.stdout.log
+runtime/qa/*.stderr.log
+test-results/
+frontend/test-results/
+frontend/coverage/
+node_modules/
+frontend/.pnpm-store/
+playwright-report/
+tests/e2e/.auth/
+.codex-run/
+*.zip
+*.tar.gz
+dump.rdb
+# IDE / AI tool configs
+.claude/
+!.claude/
+!.claude/**/*.md
+.cursor/
+.gemini/
+.kiro/
+.qoder/
+.codex/
+.apifox/
+.opencode.json
+.mcp.json
+.code-review-graphignore
+
+# Local utility / debug scripts (not part of the product)
+verify-*.mjs
+everos-*.py
+
+# Debug logs
+debug-*.log
+jmeter.log
+
+# Windows device name artifacts
+/nul
+
+# Added by code-review-graph
+.code-review-graph/
+
+# Harness archive & temporary files
+harness/**/*.tmp
+
+# Local admin credentials (NEVER commit)
+login.json
+login.*.json
+
+# Local scratch directory (NEVER commit)
+scratch/
+
+# High-risk real-pre integration tests (NEVER commit)
+AllActivitiesSyncAndInspect*.java
+*SyncAndInspect*.java
+backend/src/test/java/com/colonel/saas/service/AllActivitiesSync*
+
+# Local agent/browser scratch output. Preserve existing evidence and reports.
+/.playwright-cli/
+/.superpowers/
+/.tmp/
+/output/
+/app-now.jar

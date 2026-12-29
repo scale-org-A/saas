@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.colonel.saas.mapper.ProductSnapshotMapper">
+
+    <insert id="upsert" parameterType="com.colonel.saas.entity.ProductSnapshot">
+        INSERT INTO product_snapshot (
+            id, activity_id, product_id, title, cover, price, price_text, shop_id, shop_name,
+            status, status_text, category_name, product_stock, sales, detail_url,
+            promotion_start_time, promotion_end_time, activity_cos_ratio, activity_cos_ratio_text,
+            cos_type, cos_type_text, ad_service_ratio, activity_ad_cos_ratio, has_douin_goods_tag,
+            raw_payload, sync_time, create_time, update_time, create_by, update_by, deleted
+        ) VALUES (
+            #{snapshot.id}, #{snapshot.activityId}, #{snapshot.productId}, #{snapshot.title}, #{snapshot.cover},
+            #{snapshot.price}, #{snapshot.priceText}, #{snapshot.shopId}, #{snapshot.shopName},
+            #{snapshot.status}, #{snapshot.statusText}, #{snapshot.categoryName}, #{snapshot.productStock},
+            #{snapshot.sales}, #{snapshot.detailUrl}, #{snapshot.promotionStartTime}, #{snapshot.promotionEndTime},
+            #{snapshot.activityCosRatio}, #{snapshot.activityCosRatioText}, #{snapshot.cosType}, #{snapshot.cosTypeText},
+            #{snapshot.adServiceRatio}, #{snapshot.activityAdCosRatio}, #{snapshot.hasDouinGoodsTag},
+            #{snapshot.rawPayload}, #{snapshot.syncTime}, #{snapshot.createTime}, #{snapshot.updateTime},
+            #{snapshot.createBy}, #{snapshot.updateBy}, #{snapshot.deleted}
+        )
+        ON CONFLICT (activity_id, product_id) DO UPDATE SET
+            title = EXCLUDED.title,
+            cover = EXCLUDED.cover,
+            price = EXCLUDED.price,
+            price_text = EXCLUDED.price_text,
+            shop_id = EXCLUDED.shop_id,
+            shop_name = EXCLUDED.shop_name,
+            status = EXCLUDED.status,
+            status_text = EXCLUDED.status_text,
+            category_name = EXCLUDED.category_name,
+            product_stock = EXCLUDED.product_stock,
+            sales = EXCLUDED.sales,
+            detail_url = EXCLUDED.detail_url,
+            promotion_start_time = EXCLUDED.promotion_start_time,
+            promotion_end_time = EXCLUDED.promotion_end_time,
+            activity_cos_ratio = EXCLUDED.activity_cos_ratio,
+            activity_cos_ratio_text = EXCLUDED.activity_cos_ratio_text,
+            cos_type = EXCLUDED.cos_type,
+            cos_type_text = EXCLUDED.cos_type_text,
+            ad_service_ratio = EXCLUDED.ad_service_ratio,
+            activity_ad_cos_ratio = EXCLUDED.activity_ad_cos_ratio,
+            has_douin_goods_tag = EXCLUDED.has_douin_goods_tag,
+            raw_payload = EXCLUDED.raw_payload,
+            sync_time = EXCLUDED.sync_time,
+            update_time = EXCLUDED.update_time,
+            update_by = EXCLUDED.update_by,
+            deleted = EXCLUDED.deleted
+        WHERE
+            product_snapshot.title IS DISTINCT FROM EXCLUDED.title
+            OR product_snapshot.cover IS DISTINCT FROM EXCLUDED.cover
+            OR product_snapshot.price IS DISTINCT FROM EXCLUDED.price
+            OR product_snapshot.price_text IS DISTINCT FROM EXCLUDED.price_text
+            OR product_snapshot.shop_id IS DISTINCT FROM EXCLUDED.shop_id
+            OR product_snapshot.shop_name IS DISTINCT FROM EXCLUDED.shop_name
+            OR product_snapshot.status IS DISTINCT FROM EXCLUDED.status
+            OR product_snapshot.status_text IS DISTINCT FROM EXCLUDED.status_text
+            OR product_snapshot.category_name IS DISTINCT FROM EXCLUDED.category_name
+            OR product_snapshot.product_stock IS DISTINCT FROM EXCLUDED.product_stock
+            OR product_snapshot.sales IS DISTINCT FROM EXCLUDED.sales
+            OR product_snapshot.detail_url IS DISTINCT FROM EXCLUDED.detail_url
+            OR product_snapshot.promotion_start_time IS DISTINCT FROM EXCLUDED.promotion_start_time
+            OR product_snapshot.promotion_end_time IS DISTINCT FROM EXCLUDED.promotion_end_time
+            OR product_snapshot.activity_cos_ratio IS DISTINCT FROM EXCLUDED.activity_cos_ratio
+            OR product_snapshot.activity_cos_ratio_text IS DISTINCT FROM EXCLUDED.activity_cos_ratio_text
+            OR product_snapshot.cos_type IS DISTINCT FROM EXCLUDED.cos_type
+            OR product_snapshot.cos_type_text IS DISTINCT FROM EXCLUDED.cos_type_text
+            OR product_snapshot.ad_service_ratio IS DISTINCT FROM EXCLUDED.ad_service_ratio
+            OR product_snapshot.activity_ad_cos_ratio IS DISTINCT FROM EXCLUDED.activity_ad_cos_ratio
+            OR product_snapshot.has_douin_goods_tag IS DISTINCT FROM EXCLUDED.has_douin_goods_tag
+    </insert>
+
+    <!--
+        SQL 级别排序 + 分页查询活动商品快照。
+        用于解决非 latest 排序时全量加载再内存排序的性能问题。
+        接收全部过滤参数，避免在 XML 中重复 applyBizStatusFilter 逻辑。
+        ORDER BY：置顶 > 已推广 > 佣金比例 DESC > 同步时间 DESC
+    -->
+    <select id="selectPageSorted" resultType="com.colonel.saas.entity.ProductSnapshot">
+        SELECT ps.*
+          FROM product_snapshot ps
+     LEFT JOIN product_operation_state pos
+            ON ps.activity_id = pos.activity_id
+           AND ps.product_id = pos.product_id
+           AND pos.deleted = 0
+         WHERE ps.activity_id = #{activityId}
+           AND ps.deleted = 0
+           <choose>
+               <when test="promotionStatus != null">
+           AND ps.status = #{promotionStatus}
+               </when>
+               <otherwise>
+           AND ps.status IN (0, 1, 2, 3, 4, 6)
+               </otherwise>
+           </choose>
+           <if test="productInfo != null and productInfo != ''">
+           AND (
+               ps.title LIKE CONCAT('%', #{productInfo}, '%')
+               OR ps.product_id LIKE CONCAT('%', #{productInfo}, '%')
+               OR ps.shop_name LIKE CONCAT('%', #{productInfo}, '%')
+           )
+           </if>
+           <!-- BizStatusFilter: NONE / EMPTY / INCLUDE_ONLY / PENDING_AUDIT -->
+           <if test="bizStatusFilterMode == 'INCLUDE_ONLY' and includeProductIds != null">
+           AND ps.product_id IN
+               <foreach collection="includeProductIds" item="id" open="(" separator="," close=")">
+                   #{id}
+               </foreach>
+           </if>
+           <if test="bizStatusFilterMode == 'PENDING_AUDIT'">
+               <if test="includeProductIds != null and excludeProductIds != null and includeProductIds.size() > 0 and excludeProductIds.size() > 0">
+               AND (
+                   ps.product_id IN
+                       <foreach collection="includeProductIds" item="id" open="(" separator="," close=")">
+                           #{id}
+                       </foreach>
+                   OR ps.product_id NOT IN
+                       <foreach collection="excludeProductIds" item="id" open="(" separator="," close=")">
+                           #{id}
+                       </foreach>
+               )
+               </if>
+               <if test="includeProductIds != null and (excludeProductIds == null or excludeProductIds.size() == 0) and includeProductIds.size() > 0">
+               AND ps.product_id IN
+                   <foreach collection="includeProductIds" item="id" open="(" separator="," close=")">
+                       #{id}
+                   </foreach>
+               </if>
+               <if test="excludeProductIds != null and (includeProductIds == null or includeProductIds.size() == 0) and excludeProductIds.size() > 0">
+               AND ps.product_id NOT IN
+                   <foreach collection="excludeProductIds" item="id" open="(" separator="," close=")">
+                       #{id}
+                   </foreach>
+               </if>
+           </if>
+           <!-- productIdScope (audit tag filter) -->
+           <if test="productIdScope != null and productIdScope.size() > 0">
+           AND ps.product_id IN
+               <foreach collection="productIdScope" item="id" open="(" separator="," close=")">
+                   #{id}
+               </foreach>
+           </if>
+         ORDER BY
+                CASE
+                  WHEN pos.pinned_until IS NOT NULL
+                       AND pos.pinned_until > #{now}
+                       AND pos.deleted = 0
+                  THEN 0 ELSE 1
+                END ASC,
+                CASE
+                  WHEN (pos.promote_link IS NOT NULL AND TRIM(pos.promote_link) &lt;&gt; '')
+                       OR (pos.short_link IS NOT NULL AND TRIM(pos.short_link) &lt;&gt; '')
+                  THEN 0 ELSE 1
+                END ASC,
+                ps.activity_cos_ratio DESC NULLS LAST,
+                ps.sync_time DESC NULLS LAST
+            LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <sql id="SelectedLibraryWhere">
+         WHERE ps.deleted = 0
+           AND pos.deleted = 0
+           AND ps.status = 1
+           AND pos.selected_to_library = TRUE
+           AND pos.display_status = 'DISPLAYING'
+           AND (pos.audit_status IS NULL OR pos.audit_status &lt;&gt; 3)
+           AND (pos.biz_status IS NULL OR UPPER(pos.biz_status) &lt;&gt; 'REJECTED')
+           AND COALESCE(pos.manual_disabled, FALSE) = FALSE
+           <if test="keyword != null and keyword != ''">
+           AND (
+               ps.title ILIKE CONCAT('%', #{keyword}, '%')
+               OR ps.product_id ILIKE CONCAT('%', #{keyword}, '%')
+               OR ps.shop_name ILIKE CONCAT('%', #{keyword}, '%')
+           )
+           </if>
+           <if test="productId != null and productId != ''">
+           AND ps.product_id = #{productId}
+           </if>
+           <if test="status != null">
+           AND ps.status = #{status}
+           </if>
+           <if test="shopKeyword != null and shopKeyword != ''">
+           AND ps.shop_name ILIKE CONCAT('%', #{shopKeyword}, '%')
+           </if>
+           <if test="categoryTokens != null and categoryTokens.size() > 0">
+           AND (
+               <foreach collection="categoryTokens" item="category" separator=" OR ">
+               ps.category_name ILIKE CONCAT('%', #{category}, '%')
+               </foreach>
+           )
+           </if>
+           <if test="activityId != null and activityId != ''">
+           AND ps.activity_id = #{activityId}
+           </if>
+           <if test="recruitActivityId != null and recruitActivityId != ''">
+           AND ps.activity_id = #{recruitActivityId}
+           </if>
+           <if test="assigneeId != null">
+           AND pos.assignee_id = #{assigneeId}
+           </if>
+           <if test="assignee == 'assigned'">
+           AND pos.assignee_id IS NOT NULL
+           </if>
+           <if test="assignee == 'unassigned'">
+           AND pos.assignee_id IS NULL
+           </if>
+           <if test="promotionLink == 'LINKED'">
+           AND (
+               (pos.promote_link IS NOT NULL AND BTRIM(pos.promote_link) &lt;&gt; '')
+               OR (pos.short_link IS NOT NULL AND BTRIM(pos.short_link) &lt;&gt; '')
+           )
+           </if>
+           <if test="promotionLink == 'PENDING'">
+           AND (pos.promote_link IS NULL OR BTRIM(pos.promote_link) = '')
+           AND (pos.short_link IS NULL OR BTRIM(pos.short_link) = '')
+           AND COALESCE(UPPER(pos.biz_status), '') NOT LIKE '%LINKED%'
+           AND COALESCE(UPPER(pos.biz_status), '') NOT LIKE '%FOLLOWING%'
+           </if>
+           <if test="promotionLink == 'FAILED'">
+           AND (pos.promote_link IS NULL OR BTRIM(pos.promote_link) = '')
+           AND (pos.short_link IS NULL OR BTRIM(pos.short_link) = '')
+           AND (
+               COALESCE(UPPER(pos.biz_status), '') LIKE '%LINKED%'
+               OR COALESCE(UPPER(pos.biz_status), '') LIKE '%FOLLOWING%'
+           )
+           </if>
+           <if test="published == '1'">
+           AND (
+               (pos.promote_link IS NOT NULL AND BTRIM(pos.promote_link) &lt;&gt; '')
+               OR (pos.short_link IS NOT NULL AND BTRIM(pos.short_link) &lt;&gt; '')
+           )
+           </if>
+           <if test="published == '0'">
+           AND (pos.promote_link IS NULL OR BTRIM(pos.promote_link) = '')
+           AND (pos.short_link IS NULL OR BTRIM(pos.short_link) = '')
+           </if>
+           <if test="allianceStatus != null and allianceStatus != ''">
+           AND (
+               <choose>
+                   <when test="allianceStatus == 'pending_audit'">
+                   ps.status = 0 OR ps.status_text ILIKE '%待审核%' OR ps.status_text ILIKE '%审核中%'
+                   </when>
+                   <when test="allianceStatus == 'promoting'">
+                   ps.status = 1 OR ps.status_text ILIKE '%推广中%' OR ps.status_text ILIKE '%推广%'
+                   </when>
+                   <when test="allianceStatus == 'rejected'">
+                   ps.status = 2 OR ps.status_text ILIKE '%未通过%' OR ps.status_text ILIKE '%拒绝%' OR ps.status_text ILIKE '%申请未通过%'
+                   </when>
+                   <when test="allianceStatus == 'terminated'">
+                   ps.status = 3 OR ps.status_text ILIKE '%终止%' OR ps.status_text ILIKE '%已终止%'
+                   </when>
+                   <when test="allianceStatus == 'canceled'">
+                   ps.status = 4 OR ps.status_text ILIKE '%合作前取消%' OR ps.status_text ILIKE '%取消%'
+                   </when>
+                   <when test="allianceStatus == 'expired'">
+                   ps.status = 6 OR ps.status_text ILIKE '%过期%' OR ps.status_text ILIKE '%已过期%' OR ps.status_text ILIKE '%到期%' OR ps.status_text ILIKE '%已到期%'
+                   </when>
+                   <otherwise>
+                   1 = 1
+                   </otherwise>
+               </choose>
+           )
+           </if>
+           <if test="partnerId != null and partnerId != '' and (partnerType == null or partnerType == '' or partnerType == 'MERCHANT')">
+           AND (
+               CAST(ps.shop_id AS TEXT) = #{partnerId}
+               OR LOWER(BTRIM(ps.shop_name)) = LOWER(BTRIM(#{partnerId}))
+           )
+           </if>
+           <if test="cooperationType != null and cooperationType != ''">
+           AND (
+               CAST(ps.cos_type AS TEXT) = #{cooperationType}
+               OR ps.cos_type_text ILIKE CONCAT('%', #{cooperationType}, '%')
+           )
+           </if>
+           <if test="listed == '1'">
+           AND ps.status = 1
+           </if>
+           <if test="listed == '0'">
+           AND ps.status &lt;&gt; 1
+           </if>
+    </sql>
+
+    <sql id="SelectedLibraryPromotionStartOrder">
+        CASE
+          WHEN ps.promotion_start_time IS NULL OR BTRIM(ps.promotion_start_time) = '' THEN NULL
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{13}$'
+            THEN to_timestamp((BTRIM(ps.promotion_start_time))::double precision / 1000) AT TIME ZONE 'Asia/Shanghai'
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{10}$'
+            THEN to_timestamp((BTRIM(ps.promotion_start_time))::double precision) AT TIME ZONE 'Asia/Shanghai'
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}'
+            THEN REPLACE(SUBSTRING(BTRIM(ps.promotion_start_time), 1, 19), 'T', ' ')::timestamp
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+            THEN BTRIM(ps.promotion_start_time)::timestamp
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$'
+            THEN BTRIM(ps.promotion_start_time)::timestamp
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+            THEN to_timestamp(BTRIM(ps.promotion_start_time), 'YYYY/MM/DD HH24:MI:SS')::timestamp
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}/[0-9]{2}/[0-9]{2} [0-9]{2}:[0-9]{2}$'
+            THEN to_timestamp(BTRIM(ps.promotion_start_time), 'YYYY/MM/DD HH24:MI')::timestamp
+          WHEN BTRIM(ps.promotion_start_time) ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+            THEN BTRIM(ps.promotion_start_time)::date::timestamp
+          ELSE NULL
+        END
+    </sql>
+
+    <select id="selectSelectedLibraryPage" resultType="com.colonel.saas.entity.ProductSnapshot">
+        SELECT ps.*
+          FROM product_snapshot ps
+          JOIN product_operation_state pos
+            ON ps.activity_id = pos.activity_id
+           AND ps.product_id = pos.product_id
+        <include refid="SelectedLibraryWhere"/>
+         ORDER BY
+                CASE
+                  WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{now}
+                  THEN 0 ELSE 1
+                END ASC,
+                <include refid="SelectedLibraryPromotionStartOrder"/> DESC NULLS LAST,
+                ps.sync_time DESC NULLS LAST,
+                pos.selected_at DESC NULLS LAST,
+                ps.activity_id ASC,
+                ps.product_id ASC
+         LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectSelectedLibraryCursorPage" resultType="com.colonel.saas.entity.ProductSnapshot">
+        SELECT ps.*
+          FROM product_snapshot ps
+          JOIN product_operation_state pos
+            ON ps.activity_id = pos.activity_id
+           AND ps.product_id = pos.product_id
+        <include refid="SelectedLibraryWhere"/>
+        <if test="cursorActivityId != null and cursorActivityId != '' and cursorProductId != null and cursorProductId != ''">
+           AND (
+                CASE
+                  WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                  THEN 0 ELSE 1
+                END &gt; #{cursorPinnedRank}
+                OR (
+                    CASE
+                      WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                      THEN 0 ELSE 1
+                    END = #{cursorPinnedRank}
+                    AND COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') &lt; #{cursorPromotionStartTime}
+                )
+                OR (
+                    CASE
+                      WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                      THEN 0 ELSE 1
+                    END = #{cursorPinnedRank}
+                    AND COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') = #{cursorPromotionStartTime}
+                    AND COALESCE(ps.sync_time, TIMESTAMP '0001-01-01 00:00:00') &lt; #{cursorSyncTime}
+                )
+                OR (
+                    CASE
+                      WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                      THEN 0 ELSE 1
+                    END = #{cursorPinnedRank}
+                    AND COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') = #{cursorPromotionStartTime}
+                    AND COALESCE(ps.sync_time, TIMESTAMP '0001-01-01 00:00:00') = #{cursorSyncTime}
+                    AND COALESCE(pos.selected_at, TIMESTAMP '0001-01-01 00:00:00') &lt; #{cursorSelectedAt}
+                )
+                OR (
+                    CASE
+                      WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                      THEN 0 ELSE 1
+                    END = #{cursorPinnedRank}
+                    AND COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') = #{cursorPromotionStartTime}
+                    AND COALESCE(ps.sync_time, TIMESTAMP '0001-01-01 00:00:00') = #{cursorSyncTime}
+                    AND COALESCE(pos.selected_at, TIMESTAMP '0001-01-01 00:00:00') = #{cursorSelectedAt}
+                    AND ps.activity_id &gt; #{cursorActivityId}
+                )
+                OR (
+                    CASE
+                      WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                      THEN 0 ELSE 1
+                    END = #{cursorPinnedRank}
+                    AND COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') = #{cursorPromotionStartTime}
+                    AND COALESCE(ps.sync_time, TIMESTAMP '0001-01-01 00:00:00') = #{cursorSyncTime}
+                    AND COALESCE(pos.selected_at, TIMESTAMP '0001-01-01 00:00:00') = #{cursorSelectedAt}
+                    AND ps.activity_id = #{cursorActivityId}
+                    AND ps.product_id &gt; #{cursorProductId}
+                )
+           )
+        </if>
+         ORDER BY
+                CASE
+                  WHEN pos.pinned_until IS NOT NULL AND pos.pinned_until &gt; #{snapshotTime}
+                  THEN 0 ELSE 1
+                END ASC,
+                COALESCE(<include refid="SelectedLibraryPromotionStartOrder"/>, TIMESTAMP '0001-01-01 00:00:00') DESC,
+                COALESCE(ps.sync_time, TIMESTAMP '0001-01-01 00:00:00') DESC,
+                COALESCE(pos.selected_at, TIMESTAMP '0001-01-01 00:00:00') DESC,
+                ps.activity_id ASC,
+                ps.product_id ASC
+         LIMIT #{limit}
+    </select>
+
+    <select id="countSelectedLibraryPage" resultType="long">
+        SELECT COUNT(1)
+          FROM product_snapshot ps
+          JOIN product_operation_state pos
+            ON ps.activity_id = pos.activity_id
+           AND ps.product_id = pos.product_id
+        <include refid="SelectedLibraryWhere"/>
+    </select>
+</mapper>

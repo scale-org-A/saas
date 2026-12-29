@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.colonel.saas.mapper.ColonelsettlementOrderMapper">
+
+    <resultMap id="ColonelsettlementOrderMap" type="com.colonel.saas.entity.ColonelsettlementOrder">
+        <id property="id" column="id"/>
+        <result property="orderId" column="order_id"/>
+        <result property="productId" column="product_id"/>
+        <result property="productName" column="product_name"/>
+        <result property="shopId" column="shop_id"/>
+        <result property="shopName" column="shop_name"/>
+        <result property="orderAmount" column="order_amount"/>
+        <result property="actualAmount" column="actual_amount"/>
+        <result property="settleAmount" column="settle_amount"/>
+        <result property="estimateServiceFee" column="estimate_service_fee"/>
+        <result property="effectiveServiceFee" column="effective_service_fee"/>
+        <result property="estimateTechServiceFee" column="estimate_tech_service_fee"/>
+        <result property="effectiveTechServiceFee" column="effective_tech_service_fee"/>
+        <result property="estimateServiceFeeExpense" column="estimate_service_fee_expense"/>
+        <result property="effectiveServiceFeeExpense" column="effective_service_fee_expense"/>
+        <result property="colonelBuyinId" column="colonel_buyin_id"/>
+        <result property="settleColonelCommission" column="settle_colonel_commission"/>
+        <result property="settleColonelTechServiceFee" column="settle_colonel_tech_service_fee"/>
+        <result property="secondColonelBuyinId" column="second_colonel_buyin_id"/>
+        <result property="secondActivityId" column="second_colonel_activity_id"/>
+        <result property="settleSecondColonelCommission" column="settle_second_colonel_commission"/>
+        <result property="flowPoint" column="flow_point"/>
+        <result property="phaseId" column="phase_id"/>
+        <result property="orderStatus" column="order_status"/>
+        <result property="orderType" column="order_type"/>
+        <result property="pickSource" column="pick_source"/>
+        <result property="cursor" column="cursor"/>
+        <result property="talentId" column="talent_id"/>
+        <result property="channelUserId" column="channel_user_id"/>
+        <result property="channelUserName" column="channel_user_name"/>
+        <result property="channelDeptId" column="channel_dept_id"/>
+        <result property="channelAttributionStatus" column="channel_attribution_status"/>
+        <result property="channelAttributionSource" column="channel_attribution_source"/>
+        <result property="userId" column="user_id"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="colonelUserId" column="colonel_user_id"/>
+        <result property="colonelUserName" column="colonel_user_name"/>
+        <result property="recruiterAttributionStatus" column="recruiter_attribution_status"/>
+        <result property="recruiterAttributionSource" column="recruiter_attribution_source"/>
+        <result property="promotionLinkId" column="promotion_link_id"/>
+        <result property="productTitle" column="product_title"/>
+        <result property="productPic" column="product_pic"/>
+        <result property="productImage" column="product_pic"/>
+        <result property="itemNum" column="item_num"/>
+        <result property="productQuantity" column="item_num"/>
+        <result property="commissionRate" column="commission_rate"/>
+        <result property="serviceFeeRate" column="service_fee_rate"/>
+        <result property="talentName" column="talent_name"/>
+        <result property="activityId" column="colonel_activity_id"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="orderCreateTime" column="order_create_time"/>
+        <result property="settleTime" column="settle_time"/>
+        <result property="attributionStatus" column="attribution_status"/>
+        <result property="attributionRemark" column="attribution_remark"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="version" column="version"/>
+        <result property="deleted" column="deleted"/>
+        <result property="extraData" column="extra_data" typeHandler="com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler"/>
+    </resultMap>
+
+    <select id="findByOrderId" resultMap="ColonelsettlementOrderMap">
+        SELECT *
+        FROM colonelsettlement_order
+        WHERE order_id = #{orderId}
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+
+    <insert id="insertIgnoreByOrderId" parameterType="com.colonel.saas.entity.ColonelsettlementOrder">
+        INSERT INTO colonelsettlement_order (
+            id, order_id, product_id, product_name, shop_id, shop_name,
+            order_amount, actual_amount, settle_amount,
+            estimate_service_fee, effective_service_fee,
+            estimate_tech_service_fee, effective_tech_service_fee,
+            estimate_service_fee_expense, effective_service_fee_expense,
+            colonel_buyin_id, settle_colonel_commission, settle_colonel_tech_service_fee,
+            second_colonel_buyin_id, second_colonel_activity_id, settle_second_colonel_commission, flow_point, phase_id,
+            order_status, order_type, pick_source, cursor,
+            talent_id,
+            channel_user_id, channel_user_name, channel_dept_id, channel_attribution_status,
+            channel_attribution_source,
+            user_id, dept_id, colonel_user_id, colonel_user_name, recruiter_attribution_status,
+            recruiter_attribution_source,
+            promotion_link_id, product_title, talent_name,
+            colonel_activity_id, pay_time, order_create_time, settle_time,
+            attribution_status, attribution_remark, create_time, update_time, version, deleted, extra_data
+        )
+        SELECT
+            #{id}, #{orderId}, #{productId}, #{productName}, #{shopId}, #{shopName},
+            #{orderAmount}, #{actualAmount}, #{settleAmount},
+            #{estimateServiceFee}, #{effectiveServiceFee},
+            #{estimateTechServiceFee}, #{effectiveTechServiceFee},
+            #{estimateServiceFeeExpense}, #{effectiveServiceFeeExpense},
+            #{colonelBuyinId}, #{settleColonelCommission}, #{settleColonelTechServiceFee},
+            #{secondColonelBuyinId}, #{secondActivityId}, #{settleSecondColonelCommission}, #{flowPoint}, #{phaseId},
+            #{orderStatus}, #{orderType}, #{pickSource}, #{cursor},
+            #{talentId},
+            #{channelUserId}, #{channelUserName}, #{channelDeptId}, #{channelAttributionStatus},
+            #{channelAttributionSource},
+            #{userId}, #{deptId}, #{colonelUserId}, #{colonelUserName}, #{recruiterAttributionStatus},
+            #{recruiterAttributionSource},
+            #{promotionLinkId}, #{productTitle}, #{talentName},
+            #{activityId}, #{payTime}, #{orderCreateTime}, #{settleTime},
+            #{attributionStatus}, #{attributionRemark}, #{createTime}, #{updateTime},
+            COALESCE(#{version}, 0), #{deleted},
+            CAST(#{extraData, typeHandler=com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler} AS JSONB)
+        WHERE NOT EXISTS (
+            SELECT 1
+            FROM colonelsettlement_order
+            WHERE order_id = #{orderId}
+        )
+    </insert>
+
+    <update id="updateSyncedById" parameterType="com.colonel.saas.entity.ColonelsettlementOrder">
+        UPDATE colonelsettlement_order
+        SET
+            order_id = #{orderId},
+            product_id = #{productId},
+            product_name = #{productName},
+            shop_id = #{shopId},
+            shop_name = #{shopName},
+            order_amount = #{orderAmount},
+            actual_amount = #{actualAmount},
+            settle_amount = #{settleAmount},
+            estimate_service_fee = #{estimateServiceFee},
+            effective_service_fee = #{effectiveServiceFee},
+            estimate_tech_service_fee = #{estimateTechServiceFee},
+            effective_tech_service_fee = #{effectiveTechServiceFee},
+            estimate_service_fee_expense = #{estimateServiceFeeExpense},
+            effective_service_fee_expense = #{effectiveServiceFeeExpense},
+            colonel_buyin_id = #{colonelBuyinId},
+            settle_colonel_commission = #{settleColonelCommission},
+            settle_colonel_tech_service_fee = #{settleColonelTechServiceFee},
+            second_colonel_buyin_id = #{secondColonelBuyinId},
+            second_colonel_activity_id = #{secondActivityId},
+            settle_second_colonel_commission = #{settleSecondColonelCommission},
+            flow_point = #{flowPoint},
+            phase_id = #{phaseId},
+            order_status = #{orderStatus},
+            order_type = #{orderType},
+            pick_source = #{pickSource},
+            cursor = #{cursor},
+            talent_id = #{talentId},
+            channel_user_id = #{channelUserId},
+            channel_user_name = #{channelUserName},
+            channel_dept_id = #{channelDeptId},
+            channel_attribution_status = #{channelAttributionStatus},
+            channel_attribution_source = #{channelAttributionSource},
+            user_id = #{userId},
+            dept_id = #{deptId},
+            colonel_user_id = #{colonelUserId},
+            colonel_user_name = #{colonelUserName},
+            recruiter_attribution_status = #{recruiterAttributionStatus},
+            recruiter_attribution_source = #{recruiterAttributionSource},
+            promotion_link_id = #{promotionLinkId},
+            product_title = #{productTitle},
+            talent_name = #{talentName},
+            colonel_activity_id = #{activityId},
+            pay_time = #{payTime},
+            order_create_time = #{orderCreateTime},
+            settle_time = #{settleTime},
+            attribution_status = #{attributionStatus},
+            attribution_remark = #{attributionRemark},
+            update_time = #{updateTime},
+            version = COALESCE(version, 0) + 1,
+            deleted = #{deleted},
+            extra_data = CAST(#{extraData, typeHandler=com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler} AS JSONB)
+        WHERE id = #{id}
+          AND version = COALESCE(#{version}, 0)
+    </update>
+
+    <select id="findPageWithScope" resultMap="ColonelsettlementOrderMap">
+        SELECT
+            co.id,
+            co.order_id,
+            co.product_id,
+            co.product_name,
+            co.shop_id,
+            co.shop_name,
+            co.order_amount,
+            co.actual_amount,
+            co.settle_amount,
+            co.estimate_service_fee,
+            co.effective_service_fee,
+            co.estimate_tech_service_fee,
+            co.effective_tech_service_fee,
+            co.estimate_service_fee_expense,
+            co.effective_service_fee_expense,
+            co.colonel_buyin_id,
+            co.colonel_activity_id,
+            co.settle_colonel_commission,
+            co.settle_colonel_tech_service_fee,
+            co.second_colonel_buyin_id,
+            co.second_colonel_activity_id,
+            co.settle_second_colonel_commission,
+            co.flow_point,
+            co.phase_id,
+            co.order_status,
+            co.order_type,
+            co.settle_time,
+            co.cursor,
+            co.pick_source,
+            co.channel_user_id,
+            co.channel_user_name,
+            co.channel_dept_id,
+            co.channel_attribution_status,
+            co.channel_attribution_source,
+            co.user_id,
+            co.dept_id,
+            co.colonel_user_id,
+            co.colonel_user_name,
+            co.recruiter_attribution_status,
+            co.recruiter_attribution_source,
+            co.promotion_link_id,
+            co.product_title,
+            COALESCE(
+                NULLIF(co.product_pic, ''),
+                NULLIF(co.extra_data ->> 'product_img', ''),
+                NULLIF(co.extra_data ->> 'productImg', ''),
+                NULLIF(co.extra_data ->> 'product_pic', ''),
+                NULLIF(co.extra_data ->> 'productPic', '')
+            ) AS product_pic,
+            CASE
+                WHEN COALESCE(
+                    NULLIF(co.extra_data ->> 'item_num', ''),
+                    NULLIF(co.extra_data ->> 'itemNum', ''),
+                    NULLIF(co.extra_data ->> 'quantity', ''),
+                    NULLIF(co.extra_data ->> 'productQuantity', ''),
+                    NULLIF(co.extra_data ->> 'goods_num', ''),
+                    NULLIF(co.extra_data ->> 'goodsNum', '')
+                ) ~ '^[0-9]+$'
+                THEN COALESCE(
+                    NULLIF(co.extra_data ->> 'item_num', ''),
+                    NULLIF(co.extra_data ->> 'itemNum', ''),
+                    NULLIF(co.extra_data ->> 'quantity', ''),
+                    NULLIF(co.extra_data ->> 'productQuantity', ''),
+                    NULLIF(co.extra_data ->> 'goods_num', ''),
+                    NULLIF(co.extra_data ->> 'goodsNum', '')
+                )::INTEGER
+                ELSE NULL
+            END AS item_num,
+            CASE
+                WHEN COALESCE(
+                    NULLIF(co.extra_data ->> 'commission_rate', ''),
+                    NULLIF(co.extra_data ->> 'commissionRate', ''),
+                    NULLIF(co.extra_data ->> 'cos_ratio', ''),
+                    NULLIF(co.extra_data ->> 'cosRatio', '')
+                ) ~ '^[0-9]+([.][0-9]+)?$'
+                THEN COALESCE(
+                    NULLIF(co.extra_data ->> 'commission_rate', ''),
+                    NULLIF(co.extra_data ->> 'commissionRate', ''),
+                    NULLIF(co.extra_data ->> 'cos_ratio', ''),
+                    NULLIF(co.extra_data ->> 'cosRatio', '')
+                )::NUMERIC
+                ELSE NULL
+            END AS commission_rate,
+            CASE
+                WHEN COALESCE(
+                    NULLIF(co.extra_data ->> 'service_fee_rate', ''),
+                    NULLIF(co.extra_data ->> 'serviceFeeRate', ''),
+                    NULLIF(co.extra_data ->> 'service_rate', ''),
+                    NULLIF(co.extra_data ->> 'serviceRate', '')
+                ) ~ '^[0-9]+([.][0-9]+)?$'
+                THEN COALESCE(
+                    NULLIF(co.extra_data ->> 'service_fee_rate', ''),
+                    NULLIF(co.extra_data ->> 'serviceFeeRate', ''),
+                    NULLIF(co.extra_data ->> 'service_rate', ''),
+                    NULLIF(co.extra_data ->> 'serviceRate', '')
+                )::NUMERIC
+                ELSE NULL
+            END AS service_fee_rate,
+            co.talent_name,
+            co.talent_id,
+            co.pay_time,
+            co.order_create_time,
+            co.attribution_status,
+            co.attribution_remark,
+            co.create_time,
+            co.update_time,
+            co.deleted
+        FROM colonelsettlement_order co
+        WHERE co.deleted = 0
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != ''">
+            AND ${ew.sqlSegment}
+        </if>
+        ORDER BY co.create_time DESC
+    </select>
+</mapper>
